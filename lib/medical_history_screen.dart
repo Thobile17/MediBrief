@@ -44,7 +44,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
   }
 
   // One event on the timeline: a blue dot, a line, and the text.
-  // isLast = true means this is the last event, so the line stops here.
+  // isLast = true means this is the last event, so the line needs to stops here.
   Widget timelineEntry(HistoryEntry entry, bool isLast) {
     Color lineColor = Colors.blue.shade200;
     if (isLast == true) {
@@ -106,7 +106,7 @@ class _MedicalHistoryScreenState extends State<MedicalHistoryScreen> {
     var p = widget.patient;
     var all = p.history;
 
-    // Decide which events to show
+    // Decides which events to show
     List<HistoryEntry> shown = all;
     if (showAll == false && all.length > 3) {
       // sublist gives us a piece of the list: here, the last 3 entries

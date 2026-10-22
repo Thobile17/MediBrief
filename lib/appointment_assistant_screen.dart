@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'models.dart';
 import 'appointment_confirmation_screen.dart';
 
-// APPOINTMENT ASSISTANT SCREEN
+// Appointment screen
 
 class AppointmentAssistantScreen extends StatefulWidget {
   final Patient patient; // the patient this screen is about
@@ -129,9 +129,8 @@ class _AppointmentAssistantScreenState
     );
   }
 
-  // ----------------------------------------------------------
-  // SMALL RECIPES (functions that return a piece of the screen)
-  // ----------------------------------------------------------
+ 
+  // functions that return a piece of the screen
 
   // A light blue box with a small grey label and a bold value.
   // onTap is optional: if given, the box can be tapped.
@@ -245,7 +244,7 @@ class _AppointmentAssistantScreenState
       );
     }
 
-    // This part runs only when followUpFound is false
+    // This part runs only when 'followUpFound' is false
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(bottom: 10),
@@ -310,7 +309,7 @@ class _AppointmentAssistantScreenState
   }
 
   
-  // THE SCREEN
+  // The screen
 
   @override
   Widget build(BuildContext context) {

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'models.dart';
 
-// CONFIRM APPOINTMENT SCREEN
+// Confirm appointment screen
 // "Book Appointment" saves it to the patient's appointment list.
-// This screen never changes which means it is a StatelessWidget.
+// This screen doesnt change which means it is a StatelessWidget.
 
 class ConfirmAppointmentScreen extends StatelessWidget {
   // The details are handed over by the previous screen

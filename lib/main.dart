@@ -1,25 +1,25 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
 import 'login_screen.dart';
 
-// Every Dart program starts at main()
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
   runApp(const MediBriefApp());
 }
 
-// The app itself. It sets a blue theme and says
-// "start on the login screen".
 class MediBriefApp extends StatelessWidget {
   const MediBriefApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'MediBrief',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-        scaffoldBackgroundColor: Colors.white,
-      ),
+      title: 'MediBrief',
+      theme: ThemeData(colorSchemeSeed: Colors.blue, useMaterial3: true),
       home: const LoginScreen(),
     );
   }

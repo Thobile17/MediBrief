@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'models.dart';
 import 'home_screen.dart';
+import 'admin_home_screen.dart';
+import 'auth_service.dart';
+import 'firestore_service.dart';
 
 // The login screen. It is "Stateful" because the screen changes
-// (the eye button, and the red error message).
+// (the eye button, the loading state and the red error message).
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -16,14 +19,22 @@ class _LoginScreenState extends State<LoginScreen> {
   final emailController = TextEditingController();
   final passwordController = TextEditingController();
 
+  // Our connections to Firebase
+  final AuthService authService = AuthService();
+  final FirestoreService store = FirestoreService();
+
   // true = dots are showing, false = real password is showing
   bool hidePassword = true;
+
+  // true while we wait for Firebase to answer
+  bool isLoading = false;
 
   // The red message under the password box ('' means nothing to show)
   String errorMessage = '';
 
-  // Runs when the Sign In button is pressed
-  void signIn() {
+  // Runs when the Sign In button is pressed.
+  // "async" because we have to wait for Firebase to reply.
+  void signIn() async {
     // trim() removes spaces at the start and end
     String email = emailController.text.trim();
     String password = passwordController.text;
@@ -36,29 +47,123 @@ class _LoginScreenState extends State<LoginScreen> {
       return; // stop here
     }
 
-    // Check 2: look through the users list for a match
-    bool found = false;
-    for (var user in users) {
-      if (user.email == email && user.password == password) {
-        found = true;
-        loggedInName = user.name; // this is to remember who logged in
-        loggedInRole = user.role;
+    setState(() {
+      isLoading = true;
+      errorMessage = '';
+    });
+
+    if (useFirebase == true) {
+      // Check 2 (Firebase): ask Firebase who this is
+      try {
+        Map<String, String> profile = await authService.login(
+          email: email,
+          password: password,
+        );
+        loggedInName = profile['name']!; // remember who logged in
+        loggedInRole = profile['role']!;
+
+        // Load the real patients and staff from Firestore
+        await store.loadPatients();
+        await store.loadUsers();
+      } catch (e) {
+        await authService.logout();
+        loggedInName = '';
+        loggedInRole = '';
+        if (!mounted) return;
+        setState(() {
+          isLoading = false;
+          errorMessage = e.toString().replaceAll('Exception: ', '');
+        });
+        return;
+      }
+    } else {
+      // Check 2 (fake users): look through the users list for a match
+      bool found = false;
+      for (var user in users) {
+        if (user.email == email && user.password == password) {
+          found = true;
+          loggedInName = user.name;
+          loggedInRole = user.role;
+        }
+      }
+
+      if (found == false) {
+        setState(() {
+          isLoading = false;
+          errorMessage = 'Wrong email or password';
+        });
+        return;
       }
     }
 
-    if (found == false) {
+    if (!mounted) return;
+    setState(() {
+      isLoading = false;
+    });
+
+    // Where should this person go? It depends on their role.
+    if (loggedInRole == 'Administrator') {
+      // Admin goes to the admin dashboard.
+      // We use push (not pushReplacement) so the admin's logout button
+      // can come back to this screen.
+      await Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const AdminHomeScreen()),
+      );
+
+      // The admin came back (logged out): sign out of Firebase too
+      if (useFirebase == true) {
+        await authService.logout();
+      }
+      loggedInName = '';
+      loggedInRole = '';
+      if (!mounted) return;
+      passwordController.clear();
+    } else {
+      // Doctor or nurse goes to the home screen.
+      // pushReplacement swaps the screen, so Back cannot return to login.
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => const HomeScreen()),
+      );
+    }
+  }
+
+  // Runs when "Forgot Password?" is pressed
+  void forgotPassword() async {
+    String email = emailController.text.trim();
+
+    if (email == '') {
       setState(() {
-        errorMessage = 'Wrong email or password';
+        errorMessage = 'Type your email first, then tap Forgot Password';
       });
       return;
     }
 
-    // Everything is fine: go to the home screen.
-    // pushReplacement swaps the screen, so Back cannot return to login.
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (context) => const HomeScreen()),
-    );
+    if (useFirebase == false) {
+      setState(() {
+        errorMessage = 'Password reset needs Firebase to be switched on';
+      });
+      return;
+    }
+
+    try {
+      await authService.resetPassword(email);
+      if (!mounted) return;
+      setState(() {
+        errorMessage = '';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Password reset email sent. Check your inbox.'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        errorMessage = e.toString().replaceAll('Exception: ', '');
+      });
+    }
   }
 
   // One recipe for how our text boxes look (to avoid having to write it again)
@@ -177,7 +282,7 @@ class _LoginScreenState extends State<LoginScreen> {
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
-                  onPressed: () {},
+                  onPressed: forgotPassword,
                   child: Text(
                     'Forgot Password?',
                     style: TextStyle(
@@ -195,12 +300,12 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 12),
 
-              // The sign in buton
+              // The sign in button (switched off while we wait for Firebase)
               SizedBox(
                 width: double.infinity,
                 height: 52,
                 child: ElevatedButton(
-                  onPressed: signIn,
+                  onPressed: isLoading ? null : signIn,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.blue.shade600,
                     foregroundColor: Colors.white,
@@ -208,24 +313,28 @@ class _LoginScreenState extends State<LoginScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text(
-                    'Sign In',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  child: Text(
+                    isLoading ? 'Signing in...' : 'Sign In',
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
 
-              // Test logins. DELETE this before the final presentation.
-              const SizedBox(height: 24),
-              const Center(
-                child: Text(
-                  'Test logins:\n'
-                  'doctor@hospital.org / doctor123\n'
-                  'nurse@hospital.org / nurse123',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey, fontSize: 12),
+              // Test logins: only shown when the fake users are being used.
+              if (useFirebase == false) ...[
+                const SizedBox(height: 24),
+                const Center(
+                  child: Text(
+                    'Test logins:\n'
+                    'doctor@hospital.org / doctor123\n'
+                    'nurse@hospital.org / nurse123\n'
+                    'admin@hospital.org / admin123',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.grey, fontSize: 12),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ),

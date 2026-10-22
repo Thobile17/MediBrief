@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'models.dart';
 import 'medical_history_screen.dart';
+import 'ai_service.dart';
+import 'firestore_service.dart';
 
-//AI Patient summary
-// It is "Stateful" because the screen changes
+// AI Patient summary (for DOCTORS).
+// The summary is normally already prepared when the nurse saves the patient.
+// The doctor reads it, can make a new one, and saves it to mark it as reviewed.
 
 class AiSummaryScreen extends StatefulWidget {
   final Patient patient; // the patient this screen is about
@@ -16,89 +19,97 @@ class AiSummaryScreen extends StatefulWidget {
 
 class _AiSummaryScreenState extends State<AiSummaryScreen> {
   String summaryText = ''; // the summary on screen ('' = none yet)
-  bool isLoading = false; // true while the "AI" is thinking
+  bool isLoading = false; // true while the AI is thinking
+
+  // Our connections to Gemini and Firestore
+  GeminiService gemini = GeminiService();
+  FirestoreService store = FirestoreService();
 
   // initState runs once, when the screen opens
   @override
   void initState() {
     super.initState();
-    // Start with the saved summary, if the patient already has one
+    // Start with the patient's summary (made when the nurse saved)
     summaryText = widget.patient.summary;
-  }
 
-  // The FAKE AI.
-  // It builds a short summary from the patient's details.
-  String buildSummary() {
-    var p = widget.patient;
-
-    String text =
-        '${p.name} has a history of ${p.diagnosis.toLowerCase()} and is currently taking ${p.medication}. ';
-
-    // Mention the latest record in the history
-    if (p.history.length > 0) {
-      var latest = p.history.last;
-      text =
-          text + 'The latest record is "${latest.title}" on ${dateToText(latest.date)}. ';
-    } else {
-      text = text + 'No previous records are on file yet. ';
-    }
-
-    // Mention allergies
-    if (p.allergies.toLowerCase().contains('no allergies')) {
-      text = text + 'There are no known allergies. ';
-    } else {
-      text = text + 'Known allergies: ${p.allergies}. ';
-    }
-
-    // Find the soonest appointment that is still in the future
-    bool hasUpcoming = false;
-    DateTime nextDate = DateTime.now();
-    for (var a in p.appointments) {
-      if (a.date.isAfter(DateTime.now())) {
-        if (hasUpcoming == false || a.date.isBefore(nextDate)) {
-          hasUpcoming = true;
-          nextDate = a.date;
+    // No summary yet? A doctor gets one straight away.
+    if (summaryText == '' && loggedInRole == 'Doctor') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          generate();
         }
-      }
+      });
     }
-
-    if (hasUpcoming == true) {
-      text = text +
-          'The patient is scheduled for a follow-up appointment on ${dateToText(nextDate)}.';
-    } else {
-      text = text + 'No follow-up appointment is booked yet.';
-    }
-
-    return text;
   }
 
-  // The Generate button
-  void generate() {
+  // The Generate button. It asks Gemini for a real summary.
+  // "async" because we have to wait for Gemini to reply.
+  void generate() async {
     setState(() {
       isLoading = true;
     });
 
-    // Wait 2 seconds (pretending the AI is thinking),
-    // then .then(...) runs and shows the summary
-    Future.delayed(const Duration(seconds: 2)).then((value) {
+    try {
+      // patientToAiData turns the Patient into the information Gemini needs
+      String result = await gemini.generatePatientSummary(
+        patientToAiData(widget.patient),
+      );
+
       // mounted = is this screen still open?
-      if (mounted) {
-        setState(() {
-          summaryText = buildSummary();
-          isLoading = false;
-        });
-      }
-    });
+      if (!mounted) return;
+
+      // A new summary has not been reviewed yet
+      widget.patient.summary = result;
+      widget.patient.summaryReviewed = false;
+      widget.patient.summaryReviewedBy = '';
+      widget.patient.summaryTime = DateTime.now().toIso8601String();
+
+      setState(() {
+        summaryText = result;
+        isLoading = false;
+      });
+      AppFeedback.showSuccess(context, 'AI summary generated');
+    } catch (e) {
+      // Something went wrong (no internet, wrong model name, etc.)
+      debugPrint('AI error: $e'); // the real reason shows in the terminal
+
+      if (!mounted) return;
+
+      setState(() {
+        isLoading = false;
+      });
+      AppFeedback.showError(
+        context,
+        'Could not generate the summary. Please try again.',
+      );
+    }
   }
 
-  // The Save button: store the summary inside the patient
-  void save() {
-    widget.patient.summary = summaryText;
+  // The Save button: the doctor has read the summary, so it is "reviewed"
+  void save() async {
+    var p = widget.patient;
+
+    p.summary = summaryText;
+    p.summaryReviewed = true;
+    p.summaryReviewedBy = loggedInName;
     setState(() {}); // redraw so the button changes to "Summary saved"
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Summary saved to the patient record')),
-    );
+    try {
+      await store.savePatient(p);
+      await store.addLog('Reviewed AI summary for ${p.name}');
+      if (!mounted) return;
+      AppFeedback.showSuccess(context, 'Summary reviewed and saved');
+    } catch (e) {
+      debugPrint('Save summary error: $e');
+
+      // Undo
+      p.summaryReviewed = false;
+      p.summaryReviewedBy = '';
+
+      if (!mounted) return;
+      setState(() {});
+      AppFeedback.showError(context, 'Could not save. Check your connection.');
+    }
   }
 
   // The View Full History button: open the Medical History screen
@@ -111,7 +122,6 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
     );
   }
 
- 
   // SMALL RECIPES (functions that return a piece of the screen)
 
   // A light blue box with a small grey label and a bold value
@@ -201,9 +211,9 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
       return const SizedBox();
     }
 
-    String message = 'Summary generated from patient records';
+    String message = 'AI draft: waiting for your review';
     if (isSaved == true) {
-      message = 'Summary saved to the patient record';
+      message = 'Reviewed and saved by ${widget.patient.summaryReviewedBy}';
     }
 
     return Container(
@@ -229,13 +239,44 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
     );
   }
 
+  // The orange reminder that staff must check the AI's work
+  Widget reviewWarning() {
+    // No summary yet, or still loading: show nothing
+    if (summaryText == '' || isLoading == true) {
+      return const SizedBox();
+    }
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.orange.shade50,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.warning_amber, color: Colors.orange.shade800, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'AI-generated draft. This must be reviewed by healthcare staff before it is relied on.',
+              style: TextStyle(color: Colors.orange.shade900),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // THE SCREEN
   @override
   Widget build(BuildContext context) {
     var p = widget.patient;
 
-    // Is the summary on screen the same as the saved one?
-    bool isSaved = summaryText != '' && summaryText == p.summary;
+    // Has the doctor already reviewed the summary on screen?
+    bool isSaved =
+        summaryText != '' && summaryText == p.summary && p.summaryReviewed;
 
     // What goes inside the summary box
     Widget summaryContent;
@@ -257,7 +298,11 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
         style: TextStyle(color: Colors.grey),
       );
     } else {
-      summaryContent = Text(summaryText, style: const TextStyle(height: 1.4));
+      // SelectableText lets staff copy parts of the summary
+      summaryContent = SelectableText(
+        summaryText,
+        style: const TextStyle(height: 1.4),
+      );
     }
 
     // Build the list of buttons. Which ones appear depends on the situation.
@@ -275,7 +320,7 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
       if (isSaved == true) {
         buttons.add(bigButton('SUMMARY SAVED', null, false));
       } else {
-        buttons.add(bigButton('SAVE SUMMARY', save, false));
+        buttons.add(bigButton('SAVE SUMMARY', isLoading ? null : save, false));
       }
 
       if (isLoading == true) {
@@ -351,6 +396,7 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
               ),
 
               statusBar(isSaved),
+              reviewWarning(),
               const SizedBox(height: 20),
 
               // The list of buttons we built above, shown in their own column
