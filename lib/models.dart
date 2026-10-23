@@ -1,11 +1,10 @@
 // The classes and the FAKE data.
-// When Firebase is on (see useFirebase below), the fake lists are replaced
-// by the real data from Firestore as soon as someone logs in.
+// When Firebase is on (see useFirebase below), the fake lists are replaced by the real data from Firestore as soon as someone logs in.
 
-// SWITCH for the whole app.
+// This acts as a switch for the whole app.
 // true  = login, patients, staff and logs use Firebase
 // false = the app uses only the fake data in this file (a safe fallback)
-const bool useFirebase = false;
+const bool useFirebase = true;
 
 // A person who can log in
 class AppUser {
@@ -39,7 +38,7 @@ class HistoryEntry {
   HistoryEntry(this.date, this.title, this.detail);
 }
 
-// A patient. The NURSE types in the information,
+// A patient. The nurse types in the information,
 // the AI writes the summary, the DOCTOR reviews it.
 class Patient {
   String id = ''; // the Firestore document id ('' = not saved yet)
@@ -54,8 +53,6 @@ class Patient {
   String doctorsNote; // written by the doctor (may say "Return in 4 weeks")
   List<HistoryEntry> history; // the medical history, oldest first
 
-  // These are not in the constructor: they start empty
-  // and are filled in later by the app.
   List<Appointment> appointments = []; // booked appointments
 
   // The AI summary and its review by a doctor
@@ -93,8 +90,7 @@ class Patient {
 String loggedInName = '';
 String loggedInRole = '';
 
-// Only three roles exist. Anything else (like the old 'healthcare_staff')
-// becomes 'Nurse', the role with the fewest powers.
+// Only three roles exist. Anything else (like the old 'healthcare_staff') becomes 'Nurse', the role with less powers.
 String cleanRole(String role) {
   if (role == 'Administrator' || role == 'Doctor') {
     return role;
@@ -122,7 +118,7 @@ String dateToText(DateTime d) {
   return '${d.day} ${months[d.month - 1]} ${d.year}';
 }
 
-// Fake staff (only used when useFirebase is false)
+// Fake staff (which is only used when useFirebase is false)
 List<AppUser> users = [
   AppUser('Dr. Mbali Zungu', 'doctor@hospital.org', 'doctor123', 'Doctor'),
   AppUser('Nurse Lerato Mokoena', 'nurse@hospital.org', 'nurse123', 'Nurse'),

@@ -4,6 +4,7 @@ import 'home_screen.dart';
 import 'admin_home_screen.dart';
 import 'auth_service.dart';
 import 'firestore_service.dart';
+import 'app_logo.dart';
 
 // The login screen. It is "Stateful" because the screen changes
 // (the eye button, the loading state and the red error message).
@@ -194,23 +195,10 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SizedBox(height: 40),
+              const SizedBox(height: 30),
 
-              // The icon in the rounded blue square
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.blue.shade100,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.medical_services_outlined,
-                    size: 32,
-                    color: Colors.blue.shade700,
-                  ),
-                ),
-              ),
+              // The MediBrief logo
+              const Center(child: AppLogo(size: 110)),
               const SizedBox(height: 16),
 
               // Title and subtitle

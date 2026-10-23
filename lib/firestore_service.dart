@@ -4,15 +4,13 @@ import 'models.dart';
 
 // Everything that reads or writes Firestore is in this one file.
 // Collections:  Users, Patients, Logs
-// Every function does nothing when useFirebase is false.
+// Every function does nothing when useFirebase is 'false'
 class FirestoreService {
   // "get" means these are only looked up when needed
   FirebaseFirestore get _db => FirebaseFirestore.instance;
   FirebaseAuth get _auth => FirebaseAuth.instance;
 
-  // ------------------------------------------------------------
-  // SMALL HELPERS
-  // ------------------------------------------------------------
+  // Helpers
 
   // Turns anything into text. Uses the fallback when it is missing or empty.
   String _text(dynamic value, String fallback) {
@@ -27,9 +25,7 @@ class FirestoreService {
     return DateTime.tryParse((value ?? '').toString()) ?? DateTime.now();
   }
 
-  // ------------------------------------------------------------
   // PATIENT  <->  Firestore document
-  // ------------------------------------------------------------
 
   Map<String, dynamic> _patientToMap(Patient p) {
     List<Map<String, String>> historyList = [];
@@ -105,8 +101,7 @@ class FirestoreService {
       }
     }
 
-    // Patients created by the old test code have no record number,
-    // so we make one from the document id.
+    // Patients created by the old test code have no record number, so we make one from the document id
     String shortId = id.length >= 5 ? id.substring(0, 5) : id;
 
     Patient p = Patient(
@@ -136,9 +131,7 @@ class FirestoreService {
     return p;
   }
 
-  // ------------------------------------------------------------
-  // PATIENTS
-  // ------------------------------------------------------------
+  // Patients
 
   // Loads every patient from Firestore into the app's patients list
   Future<void> loadPatients() async {
@@ -208,11 +201,9 @@ class FirestoreService {
     return added;
   }
 
-  // ------------------------------------------------------------
-  // USERS (the staff profiles in the 'Users' collection)
-  // ------------------------------------------------------------
+  // Users (the staff profiles in the 'Users' collection)
 
-  // Loads every staff profile into the app's users list
+  // This loads every staff profile into the app's users list
   Future<void> loadUsers() async {
     if (useFirebase == false) return;
 
@@ -245,9 +236,7 @@ class FirestoreService {
     await _db.collection('Users').doc(id).delete();
   }
 
-  // ------------------------------------------------------------
   // LOGS
-  // ------------------------------------------------------------
 
   Future<void> addLog(String action) async {
     if (useFirebase == false) return;
@@ -262,7 +251,7 @@ class FirestoreService {
     }
   }
 
-  // The newest 200 log lines
+  // 200 log lines
   Future<List<Map<String, dynamic>>> getLogs() async {
     if (useFirebase == false) return [];
 

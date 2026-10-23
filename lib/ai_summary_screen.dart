@@ -4,7 +4,7 @@ import 'medical_history_screen.dart';
 import 'ai_service.dart';
 import 'firestore_service.dart';
 
-// AI Patient summary (for DOCTORS).
+// AI Patient summary (for doctors).
 // The summary is normally already prepared when the nurse saves the patient.
 // The doctor reads it, can make a new one, and saves it to mark it as reviewed.
 
@@ -122,7 +122,7 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
     );
   }
 
-  // SMALL RECIPES (functions that return a piece of the screen)
+  // functions that return a piece of the screen
 
   // A light blue box with a small grey label and a bold value
   Widget infoBox(String label, String value, {String small = ''}) {
@@ -269,7 +269,7 @@ class _AiSummaryScreenState extends State<AiSummaryScreen> {
     );
   }
 
-  // THE SCREEN
+  // The screen
   @override
   Widget build(BuildContext context) {
     var p = widget.patient;

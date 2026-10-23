@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'models.dart';
 import 'manage_users_screen.dart';
 import 'system_logs_screen.dart';
+import 'edit_new_patient_records_screen.dart';
 import 'firestore_service.dart';
 import 'ai_service.dart';
+import 'app_logo.dart';
 
 class AdminHomeScreen extends StatefulWidget {
   const AdminHomeScreen({super.key});
@@ -78,16 +80,14 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(
-                  'Signed in as ${loggedInName.isEmpty ? 'Administrator' : loggedInName}',
-                  style: const TextStyle(color: Colors.grey),
-                ),
-              ),
+            // The MediBrief logo
+            const AppLogo(size: 90),
+            const SizedBox(height: 8),
+            Text(
+              'Signed in as ${loggedInName.isEmpty ? 'Administrator' : loggedInName}',
+              style: const TextStyle(color: Colors.grey),
             ),
+            const SizedBox(height: 16),
             adminButton(
               'Manage User Accounts',
               Icons.people,
@@ -97,6 +97,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               'View System Logs',
               Icons.list_alt,
               () => openScreen(const SystemLogsScreen()),
+            ),
+            adminButton(
+              'Edit Patient Records',
+              Icons.edit_document,
+              () => openScreen(const EditPatientRecordsScreen()),
             ),
             adminButton(
               'Add Sample Patients (demo)',

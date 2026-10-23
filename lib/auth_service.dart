@@ -70,9 +70,8 @@ class AuthService {
   }
 
   // Used by the administrator to create a staff account.
-  // Normally, creating an account signs you in as that new person.
-  // To keep the administrator signed in, we create the account through a
-  // second, separate connection to Firebase (called 'helper').
+  // Creating an account signs you in as that new person.
+  // To keep the administrator signed in, we create the account through a seperate connection('a helper')
   Future<void> createStaffAccount({
     required String name,
     required String email,

@@ -8,6 +8,7 @@ import 'patients_screen.dart';
 import 'appointments_screen.dart';
 import 'staff_screen.dart';
 import 'auth_service.dart';
+import 'app_logo.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -63,8 +64,8 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
-  // Opens the New Patient screen. When a patient is created, the screen
-  // sends the new patient back, and we open that patient's profile.
+  // Opens the New Patient screen. 
+  //When a patient is created, the screen sends the new patient back, and that patient profile is opened.
   void openNewPatient() async {
     final result = await Navigator.push(
       context,
@@ -228,18 +229,8 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Row(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: Colors.blue.shade50,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Icon(
-                      Icons.description,
-                      color: Colors.blue.shade700,
-                      size: 30,
-                    ),
-                  ),
+                  // The MediBrief logo
+                  const AppLogo(size: 48),
                   const SizedBox(width: 12),
                   const Expanded(
                     child: Column(

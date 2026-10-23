@@ -15,7 +15,7 @@ class EditPatientRecordsScreen extends StatefulWidget {
 class _EditPatientRecordsScreenState extends State<EditPatientRecordsScreen> {
   String searchText = '';
 
-  // Opens the edit form, then redraws the list when we come back
+  // Opens the edit form, then redraws the list when log back in
   void editPatient(Patient p) async {
     await Navigator.push(
       context,

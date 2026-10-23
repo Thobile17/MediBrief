@@ -3,9 +3,7 @@ import 'package:firebase_ai/firebase_ai.dart';
 
 class GeminiService {
 
-  // ==========================================
   // GEMINI AI MODEL
-  // ==========================================
 
   final _model = FirebaseAI.googleAI().generativeModel(
     model: 'gemini-2.5-flash',
@@ -14,9 +12,7 @@ class GeminiService {
     ),
   );
 
-  // ==========================================
   // FUNCTION 1: EXTRACT MEDICAL DATA
-  // ==========================================
 
   Future<String> extractMedicalData(
     String clinicalText,
@@ -65,9 +61,7 @@ $clinicalText
     return response.text!;
   }
 
-  // ==========================================
   // FUNCTION 2: GENERATE PATIENT SUMMARY
-  // ==========================================
 
   Future<String> generatePatientSummary(
     Map<String, dynamic> patientData,

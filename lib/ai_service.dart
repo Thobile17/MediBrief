@@ -4,30 +4,24 @@ import 'package:firebase_ai/firebase_ai.dart';
 import 'models.dart';
 import 'firestore_service.dart';
 
-// ============================================================
 // ai_service.dart: everything for the AI in one file
-//   1. Settings (the model name)
-//   2. GeminiService: talks to Gemini
-//   3. patientToAiData: turns a Patient into data for Gemini
-//   4. refreshSummary: makes a new summary in the background
-//   5. AppFeedback: success / error / warning messages
-// ============================================================
+//   Settings (the model name)
+//   GeminiService: talks to Gemini
+//   patientToAiData: turns a Patient into data for Gemini
+//   refreshSummary: makes a new summary in the background
+//   AppFeedback: success / error / warning messages
 
-// ------------------------------------------------------------
-// 1. SETTINGS
+// SETTINGS
 // If the AI says "model not found", change the name here.
-// ------------------------------------------------------------
 const String aiModelName = 'gemini-3.8-flash';
 
-// ------------------------------------------------------------
-// 2. GEMINI SERVICE
-// ------------------------------------------------------------
+// GEMINI SERVICE
 class GeminiService {
   final GenerativeModel _model = FirebaseAI.googleAI().generativeModel(
     model: aiModelName,
   );
 
-  // Generate a patient summary from the information the nurse entered
+  // This is to generate a patient summary from the information the nurse entered
   Future<String> generatePatientSummary(
     Map<String, dynamic> patientData,
   ) async {
@@ -77,11 +71,10 @@ ${jsonEncode(patientData)}
   }
 }
 
-// ------------------------------------------------------------
-// 3. PATIENT -> AI DATA
+
+// PATIENT -> AI DATA
 // Turns a Patient into the information Gemini needs.
-// We leave out the record number so less identifying data is sent.
-// ------------------------------------------------------------
+
 Map<String, dynamic> patientToAiData(Patient patient) {
   // Work out the age from the date of birth (written YYYY-MM-DD)
   String age = 'Not documented';
@@ -106,7 +99,7 @@ Map<String, dynamic> patientToAiData(Patient patient) {
     });
   }
 
-  // The booked appointments too
+  // The booked appointments as wel
   List<Map<String, String>> appointmentList = [];
   for (var appointment in patient.appointments) {
     appointmentList.add({
@@ -132,12 +125,10 @@ Map<String, dynamic> patientToAiData(Patient patient) {
   };
 }
 
-// ------------------------------------------------------------
-// 4. REFRESH SUMMARY
-// Called after a nurse saves a patient. It makes a new AI summary in the
-// background, so it is ready on the doctor's screen. The doctor must
-// review it again, so it is marked "not reviewed".
-// ------------------------------------------------------------
+// Refresh summary
+// Called after a nurse saves a patient. It makes a new AI summary in the 
+// Review it again, so it is marked "not reviewed".
+
 Future<void> refreshSummary(Patient patient) async {
   if (useFirebase == false) return;
 
@@ -159,9 +150,7 @@ Future<void> refreshSummary(Patient patient) async {
   }
 }
 
-// ------------------------------------------------------------
-// 5. APP FEEDBACK (snackbar messages and the confirmation pop-up)
-// ------------------------------------------------------------
+// App feedback (small messages and the confirmation pop-up)
 class AppFeedback {
   // SUCCESS MESSAGE (green)
   static void showSuccess(BuildContext context, String message) {
@@ -174,7 +163,7 @@ class AppFeedback {
     );
   }
 
-  // ERROR MESSAGE (red)
+  // Error message
   static void showError(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -185,7 +174,7 @@ class AppFeedback {
     );
   }
 
-  // WARNING MESSAGE (orange)
+  // Warning message 
   static void showWarning(BuildContext context, String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -196,7 +185,7 @@ class AppFeedback {
     );
   }
 
-  // CONFIRMATION DIALOG (returns true if the user pressed Confirm)
+  // Confirmation dialog (returns true if the user pressed Confirm)
   static Future<bool> showConfirmation(
     BuildContext context,
     String message,
