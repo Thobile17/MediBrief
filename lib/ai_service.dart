@@ -13,7 +13,7 @@ import 'firestore_service.dart';
 
 // SETTINGS
 // If the AI says "model not found", change the name here.
-const String aiModelName = 'gemini-3.8-flash';
+const String aiModelName = 'gemini-2.5-flash';
 
 // GEMINI SERVICE
 class GeminiService {
