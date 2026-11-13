@@ -130,43 +130,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  // Runs when "Forgot Password?" is pressed
-  void forgotPassword() async {
-    String email = emailController.text.trim();
-
-    if (email == '') {
-      setState(() {
-        errorMessage = 'Type your email first, then tap Forgot Password';
-      });
-      return;
-    }
-
-    if (useFirebase == false) {
-      setState(() {
-        errorMessage = 'Password reset needs Firebase to be switched on';
-      });
-      return;
-    }
-
-    try {
-      await authService.resetPassword(email);
-      if (!mounted) return;
-      setState(() {
-        errorMessage = '';
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Password reset email sent. Check your inbox.'),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        errorMessage = e.toString().replaceAll('Exception: ', '');
-      });
-    }
-  }
-
   // One recipe for how our text boxes look (to avoid having to write it again)
   InputDecoration boxStyle(String hint, {Widget? eyeButton}) {
     return InputDecoration(
@@ -265,21 +228,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
               ),
-
-              // Forgot password link on the right
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: forgotPassword,
-                  child: Text(
-                    'Forgot Password?',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: Colors.blue.shade700,
-                    ),
-                  ),
-                ),
-              ),
+              const SizedBox(height: 16),
 
               // The red error message (empty text = nothing visible)
               Text(

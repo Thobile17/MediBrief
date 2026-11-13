@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'models.dart';
 import 'manage_users_screen.dart';
 import 'system_logs_screen.dart';
-import 'edit_new_patient_records_screen.dart';
 import 'firestore_service.dart';
 import 'ai_service.dart';
 import 'app_logo.dart';
@@ -97,11 +96,6 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               'View System Logs',
               Icons.list_alt,
               () => openScreen(const SystemLogsScreen()),
-            ),
-            adminButton(
-              'Edit Patient Records',
-              Icons.edit_document,
-              () => openScreen(const EditPatientRecordsScreen()),
             ),
             adminButton(
               'Add Sample Patients (demo)',
